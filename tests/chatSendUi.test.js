@@ -36,7 +36,7 @@ test("l'invio non viene ripetuto mentre la richiesta e in corso", async () => {
 
 test("nessun duplicato quando arrivano eventi realtime insieme al refresh", async () => {
   const chat = await readChat();
-  assert.match(chat, /prev\.some\(\(msg\) => msg\.id === nuovo\.id\)/);
+  assert.match(chat, /prev\.some\(\(msg\) => msg\.id === verifiedMessage\.id\)/);
   assert.match(chat, /\.on\("postgres_changes", \{ event: "INSERT", schema: "public", table: "messaggi" \}/);
   assert.match(chat, /if \(matchError \|\| roomError\)/);
   assert.doesNotMatch(chat, /console\.(?:log|warn|error)/);

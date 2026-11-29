@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabaseClient";
 import toast, { Toaster } from "react-hot-toast";
 import { track } from "../lib/analytics.js";
 import { loadConsentedPartnerName } from "../lib/partnerDisplayName.js";
+import CloseMatchControl from "../components/CloseMatchControl.jsx";
 
 export default function ChatBox() {
   const { id: destinatarioId } = useParams();
@@ -15,6 +16,7 @@ export default function ChatBox() {
   const [authorizedPair, setAuthorizedPair] = useState(null);
   const [verificaAccesso, setVerificaAccesso] = useState(true);
   const [availabilityError, setAvailabilityError] = useState(false);
+  const [closureStatus, setClosureStatus] = useState("checking");
   const [destinatarioNome, setDestinatarioNome] = useState("questa persona");
   const chatBoxRef = useRef(null);
   const readGenerationRef = useRef(0);
@@ -22,6 +24,10 @@ export default function ChatBox() {
   const [messagesLoadError, setMessagesLoadError] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState("IN_ATTESA");
   const [realtimeFailure, setRealtimeFailure] = useState(null);
+  // La chiusura e' terminale per la coppia: nessun successo senza ACK RPC.
+  const [closeState, setCloseState] = useState("idle");
+  const closeInFlightRef = useRef(false);
+  const closeOperationRef = useRef(0);
 
   const closeSignedOut = () => {
     readGenerationRef.current += 1;
@@ -36,6 +42,9 @@ export default function ChatBox() {
     setVerificaAccesso(false);
     setRealtimeFailure("SESSIONE_TERMINATA");
     setRealtimeStatus("NON_DISPONIBILE");
+    closeOperationRef.current += 1;
+    closeInFlightRef.current = false;
+    setCloseState("idle");
   };
 
   useEffect(() => {
@@ -79,6 +88,10 @@ export default function ChatBox() {
     setMessagesLoadError(false);
     setAvailabilityError(false);
     setVerificaAccesso(true);
+    // Le risposte di una chiusura avviata nella stanza precedente sono obsolete.
+    closeOperationRef.current += 1;
+    closeInFlightRef.current = false;
+    setCloseState("idle");
 
     if (!session?.user?.id || !destinatarioId) {
       setVerificaAccesso(false);
@@ -148,6 +161,57 @@ export default function ChatBox() {
     };
   }, [session?.user?.id, destinatarioId]);
 
+  // Gate 2.1E - Legge soltanto lo stato della coppia corrente.
+  // La RPC non espone autore, data o contenuti della chiusura.
+  useEffect(() => {
+    let active = true;
+    setClosureStatus("checking");
+
+    if (
+      verificaAccesso ||
+      chatAbilitata ||
+      availabilityError ||
+      closeState !== "idle" ||
+      !session?.user?.id ||
+      !destinatarioId
+    ) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const generation = readGenerationRef.current;
+
+    void supabase
+      .rpc("is_match_closed_gate21e", {
+        target_user_id: destinatarioId,
+      })
+      .then(({ data, error }) => {
+        if (!active || readGenerationRef.current !== generation) return;
+
+        if (error || typeof data !== "boolean") {
+          setClosureStatus("error");
+          return;
+        }
+
+        setClosureStatus(data ? "closed" : "other");
+      })
+      .catch(() => {
+        if (!active || readGenerationRef.current !== generation) return;
+        setClosureStatus("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    session?.user?.id,
+    destinatarioId,
+    verificaAccesso,
+    chatAbilitata,
+    availabilityError,
+    closeState,
+  ]);
   // Gate 2.1B: rivalidazione della chat aperta.
   useEffect(() => {
     if (!chatAbilitata || !session?.user?.id || !destinatarioId) return;
@@ -169,7 +233,7 @@ export default function ChatBox() {
     };
 
     const checkRevocationAccess = async () => {
-      if (!active || checking) return;
+      if (!active || checking || closeInFlightRef.current) return;
       checking = true;
 
       try {
@@ -181,7 +245,7 @@ export default function ChatBox() {
           .eq("score", 100)
           .maybeSingle();
 
-        if (!active) return;
+        if (!active || closeInFlightRef.current) return;
 
         if (matchError || !match) {
           closeRevoked(Boolean(matchError));
@@ -194,13 +258,13 @@ export default function ChatBox() {
           })
           .maybeSingle();
 
-        if (!active) return;
+        if (!active || closeInFlightRef.current) return;
 
         if (roomError || !room?.opens) {
           closeRevoked(Boolean(roomError));
         }
       } catch {
-        closeRevoked(true);
+        if (!closeInFlightRef.current) closeRevoked(true);
       } finally {
         checking = false;
       }
@@ -288,12 +352,38 @@ export default function ChatBox() {
             (nuovo.mittente_id === myId && nuovo.destinatario_id === destinatarioId) ||
             (nuovo.mittente_id === destinatarioId && nuovo.destinatario_id === myId);
           if (coinvolto) {
-            setMessaggi((prev) => prev.some((msg) => msg.id === nuovo.id) ? prev : [...prev, nuovo]);
-            if (nuovo.mittente_id !== myId) {
+            // Gate 2.1E: verifica RLS prima della visualizzazione.
+            const { data: verifiedMessage, error: verificationError } = await supabase
+              .from("messaggi")
+              .select("id, mittente_id, destinatario_id, testo, letto, inviato_il")
+              .eq("id", nuovo.id)
+              .maybeSingle();
+
+            if (!active || readGenerationRef.current !== channelGeneration) return;
+
+            if (verificationError) {
+              setMessagesLoadError(true);
+              return;
+            }
+
+            if (!verifiedMessage) return;
+
+            const verifiedPair =
+              (verifiedMessage.mittente_id === myId && verifiedMessage.destinatario_id === destinatarioId) ||
+              (verifiedMessage.mittente_id === destinatarioId && verifiedMessage.destinatario_id === myId);
+
+            if (!verifiedPair) return;
+
+            setMessaggi((prev) =>
+              prev.some((msg) => msg.id === verifiedMessage.id)
+                ? prev
+                : [...prev, verifiedMessage]
+            );
+            if (verifiedMessage.mittente_id !== myId) {
               // La notifica sonora non deve impedire di marcare il messaggio come letto.
               new Audio("/notify.mp3").play().catch(() => {});
               toast("💬 Nuovo messaggio ricevuto!");
-              await supabase.from("messaggi").update({ letto: true }).eq("id", nuovo.id);
+              await supabase.from("messaggi").update({ letto: true }).eq("id", verifiedMessage.id);
             }
           }
         })
@@ -351,6 +441,7 @@ export default function ChatBox() {
 
   const inviaMessaggio = async () => {
     if (!session?.user?.id || !destinatarioId || !chatAbilitata || !input.trim() || sending) return;
+    if (closeInFlightRef.current || closeState !== "idle") return;
     const sendGeneration = readGenerationRef.current;
     setSending(true);
     try {
@@ -388,6 +479,65 @@ export default function ChatBox() {
   };
 
 
+  // Gate 2.1E - DEV/LAB: nessuna falsa conferma, doppio invio o callback di altra stanza.
+  const confermaChiusuraMatch = async () => {
+    const myId = session?.user?.id;
+    if (!myId || !destinatarioId || !chatAbilitata ||
+        authorizedPair !== `${myId}:${destinatarioId}` ||
+        sending || closeInFlightRef.current || closeState !== "idle") return;
+
+    const operationId = ++closeOperationRef.current;
+    const generation = readGenerationRef.current;
+    closeInFlightRef.current = true;
+    setCloseState("pending");
+
+    const closeLocalAccess = (outcome) => {
+      // Invalida letture, invii e callback Realtime ancora in corso.
+      readGenerationRef.current += 1;
+      setAuthorizedPair(null);
+      setChatAbilitata(false);
+      setMessaggi([]);
+      setInput("");
+      setSending(false);
+      setDestinatarioNome("questa persona");
+      setMessagesLoadError(false);
+      setVerificaAccesso(false);
+      setAvailabilityError(false);
+      setCloseState(outcome);
+    };
+
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getSession();
+      if (closeOperationRef.current !== operationId ||
+          readGenerationRef.current !== generation) return;
+
+      if (authError || !authData?.session?.access_token ||
+          authData.session.user?.id !== myId) {
+        closeLocalAccess("unconfirmed");
+        return;
+      }
+
+      const { data: closed, error: closeError } = await supabase.rpc(
+        "close_match_gate21e",
+        { target_user_id: destinatarioId }
+      );
+      if (closeOperationRef.current !== operationId ||
+          readGenerationRef.current !== generation) return;
+
+      closeLocalAccess(!closeError && closed === true ? "closed" : "unconfirmed");
+    } catch {
+      if (closeOperationRef.current === operationId &&
+          readGenerationRef.current === generation) {
+        // Stato remoto ambiguo: blocco locale, nessun annuncio di successo.
+        closeLocalAccess("unconfirmed");
+      }
+    } finally {
+      if (closeOperationRef.current === operationId) {
+        closeInFlightRef.current = false;
+      }
+    }
+  };
+
   const messaggiPerData = messaggi.reduce((acc, msg) => {
     const giorno = new Date(msg.inviato_il).toLocaleDateString("it-IT");
     if (!acc[giorno]) acc[giorno] = [];
@@ -423,7 +573,27 @@ export default function ChatBox() {
         💬 Stanza con {destinatarioNome}
       </h2>
 
-      {verificaAccesso ? (
+      {import.meta.env.DEV && chatAbilitata && closeState === "idle" &&
+        <CloseMatchControl onConfirm={confermaChiusuraMatch} disabled={sending} />}
+
+      {closeState === "pending" && (
+        <div role="status" aria-live="polite" style={closedStyle}>
+          Chiusura del match in corso. Invio e visualizzazione sospesi.
+        </div>
+      )}
+      {closeState === "closed" && (
+        <div role="status" aria-live="polite" style={closedStyle}>
+          Match chiuso. La conversazione non è più disponibile per entrambe le persone.
+        </div>
+      )}
+      {closeState === "unconfirmed" && (
+        <div role="alert" style={closedStyle}>
+          Non possiamo confermare la chiusura del match. La chat resta chiusa per sicurezza.
+          Ricarica la pagina per verificare lo stato, senza ripetere subito l'operazione.
+        </div>
+      )}
+
+      {closeState !== "idle" ? null : verificaAccesso ? (
         <div role="status" style={closedStyle}>Verifica della Stanza 360 in corso…</div>
       ) : availabilityError ? (
         <div role="alert" style={closedStyle}>
@@ -431,11 +601,17 @@ export default function ChatBox() {
         </div>
       ) : !chatAbilitata ? (
         <div role="status" style={closedStyle}>
-          La conversazione resta chiusa: servono almeno 50% di compatibilità e interesse reciproco. Nessun pagamento può aprirla.
+          {closureStatus === "closed"
+            ? "Match chiuso. La conversazione non è più disponibile per entrambe le persone."
+            : closureStatus === "other"
+              ? "La conversazione resta chiusa: servono almeno 50% di compatibilità e interesse reciproco. Nessun pagamento può aprirla."
+              : closureStatus === "error"
+                ? "Non possiamo verificare lo stato della conversazione. La chat resta chiusa per sicurezza."
+                : "Verifica dello stato della conversazione in corso…"}
         </div>
       ) : null}
 
-      {chatAbilitata && (
+      {chatAbilitata && closeState === "idle" && (
         <p role="status" aria-live="polite" style={{
           fontSize: "0.85rem",
           color: realtimeStatus === "COLLEGATO" ? "#9de6b2" : "#ccc",
@@ -448,14 +624,14 @@ export default function ChatBox() {
               : "Realtime: collegamento in corso…"}
         </p>
       )}
-      {messagesLoadError && chatAbilitata && (
+      {messagesLoadError && chatAbilitata && closeState === "idle" && (
         <p role="alert" style={closedStyle}>
           La cronologia non è disponibile in questo momento. Non inviare nuovamente lo stesso messaggio.
         </p>
       )}
       {chatAbilitata && (
       <div ref={chatBoxRef} style={chatBox} className="chat-box" aria-label={`Conversazione con ${destinatarioNome}`}>
-        {Object.entries(messaggiPerData).map(([giorno, messaggiDelGiorno]) => (
+        {closeState === "idle" && Object.entries(messaggiPerData).map(([giorno, messaggiDelGiorno]) => (
           <div key={giorno}>
             <div style={{ textAlign: "center", color: "#999", margin: "0.5rem 0" }}>📅 {giorno}</div>
             {messaggiDelGiorno.map((msg) => (
@@ -486,7 +662,7 @@ export default function ChatBox() {
       </div>
       )}
 
-      <div style={inputRow}>
+      {closeState === "idle" && chatAbilitata && <div style={inputRow}>
         <input
           type="text"
           value={input}
@@ -502,7 +678,7 @@ export default function ChatBox() {
         <button onClick={inviaMessaggio} style={sendBtn} disabled={!chatAbilitata || sending || !input.trim()} aria-label="Invia messaggio">
           {sending ? "Invio…" : "📤"}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
