@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { track } from "../lib/analytics.js";
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
 
 const nf = new Intl.NumberFormat("it-IT");
 
@@ -87,7 +87,9 @@ const channels = [
 ];
 
 async function trackClick(target) {
+  if (MUSIC_TRIAL) return;
   try {
+    const { track } = await import("../lib/analytics.js");
     await track("youtube_news_click", { target });
   } catch {
     // Nessun errore visibile al visitatore.

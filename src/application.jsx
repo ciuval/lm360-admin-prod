@@ -4,7 +4,9 @@ import ReactDOM from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "react-hot-toast";
-import App from "./App.jsx";
+import { MUSIC_TRIAL } from "./features/musicTrial/trial.js";
+import MusicTrial from "./features/musicTrial/MusicTrial.jsx";
+const App = React.lazy(() => import("./App.jsx"));
 import ErrorBoundary from "./components/ErrorBoundary";
 import CmpBanner from "./components/CmpBanner.jsx";
 
@@ -47,9 +49,13 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
       <HashRouter>
-        <App />
-        <CmpBanner />
-        <ConsentAwareAnalytics />
+        {MUSIC_TRIAL ? <MusicTrial /> : (
+          <React.Suspense fallback={<p role="status">Caricamento…</p>}>
+            <App />
+            <CmpBanner />
+            <ConsentAwareAnalytics />
+          </React.Suspense>
+        )}
         <Toaster
           position="top-center"
           toastOptions={{
