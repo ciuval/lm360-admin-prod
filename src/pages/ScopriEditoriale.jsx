@@ -1,4 +1,5 @@
-﻿import React from "react";
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
+import React from "react";
 import { Link } from "react-router-dom";
 
 const articleSlug = "/scopri/matematica-nu-este-o-opinie";
@@ -164,8 +165,8 @@ export default function ScopriEditoriale() {
           <Link to="/youtube-news" className="btn secondary">
             YouTube News
           </Link>
-          <Link to="/scopri-profili" className="btn ghost">
-            Scopri persone
+          <Link to={MUSIC_TRIAL ? "/welcome" : "/scopri-profili"} className="btn ghost">
+            {MUSIC_TRIAL ? "Scopri il percorso" : "Scopri persone"}
           </Link>
         </div>
 

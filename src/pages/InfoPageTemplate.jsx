@@ -1,3 +1,10 @@
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
+
+const unavailable = new Set(["#/admin","#/log-admin","#/profilo","#/match","#/notifiche","#/billing","#/scopri-profili","#/register"]);
+function available(link) {
+  return !MUSIC_TRIAL || !unavailable.has(link.href);
+}
+
 export default function InfoPageTemplate({
   eyebrow,
   title,
@@ -7,6 +14,10 @@ export default function InfoPageTemplate({
   secondaryCta,
   quickLinks = [],
 }) {
+  if (MUSIC_TRIAL) {
+    if (cta && !available(cta)) cta = { label: "Prova la melodia", href: "#/melodia" };
+    sections = sections.map(section=>({...section, actions: section.actions?.filter(available)}));
+  }
   return (
     <main style={pageStyle} aria-labelledby="info-page-title">
       <section style={heroStyle}>

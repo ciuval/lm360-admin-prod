@@ -1,11 +1,14 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, LockKeyhole, MessageCircle, Music2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { ArrowLeft, ArrowRight, LockKeyhole, Menu, X, MessageCircle, Music2, Play, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { createMelodyPlayer, DEFAULT_MELODY_VOLUME, MAX_MELODY_VOLUME } from "../../lib/stanza360Melody.js";
 import { choices, groups, labels, changeChoice, emptyRoom } from "./trial.js";
 import Feedback from "./Feedback.jsx";
 import Sky, { Mark } from "./Sky.jsx";
+import Home from "../../pages/Home.jsx";
+import SiteFooter from "../../components/SiteFooter.jsx";
 import "./musicTrial.css";
+import "./publicSite.css";
 
 const Pages = lazy(() => import("./PublicPages.jsx"));
 const cues = [0,320,640,1040,1360,2080,2400,2720,3120,3440];
@@ -53,6 +56,39 @@ function useMelody(path) {
 
 function FeedbackLink() {
   return <Link className="mt-link mt-opinion" to="/parere"><MessageCircle size={18} aria-hidden="true"/>Dacci il tuo parere</Link>;
+}
+
+const sections = [
+  ["/", "Home"], ["/welcome", "Inizia"], ["/messaggi", "Messaggi da leggere"],
+  ["/scopri", "Risorse"], ["/libro", "Libro"], ["/youtube-news", "Video"],
+  ["/soluzioni", "Servizi web"], ["/melodia", "Melodia"],
+];
+
+function Header({ feedback }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  function closeOnEscape(e) {
+    if (e.key === "Escape" && open) {
+      setOpen(false);
+      trigger.current?.focus();
+    }
+  }
+  return <header className="mt-nav" onKeyDown={closeOnEscape}>
+    <Link to="/" className="mt-brand" aria-label="LoveMatch360, inizio" onClick={()=>setOpen(false)}>
+      <Mark/><span>LoveMatch<b>360</b></span>
+    </Link>
+    <button type="button" className="mt-menu" ref={trigger} aria-controls="site-sections"
+      aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+      {open ? <X size={20} aria-hidden="true"/> : <Menu size={20} aria-hidden="true"/>}
+      Menu
+    </button>
+    <nav id="site-sections" className="mt-sections" data-open={open} aria-label="Navigazione principale">
+      {sections.map(([to,label])=><NavLink key={to} to={to} end onClick={()=>setOpen(false)}>
+        {to==="/melodia" && <Music2 size={16} aria-hidden="true"/>}{label}
+      </NavLink>)}
+    </nav>
+    {feedback ? <Link className="mt-link mt-opinion" to="/melodia"><Music2 size={17} aria-hidden="true"/>La melodia</Link> : <FeedbackLink/>}
+  </header>;
 }
 
 function Studio({room,setRoom,step,onStep,sound}) {
@@ -141,24 +177,27 @@ export default function MusicTrial() {
   const sound = useMelody(path);
   const feedback = path === "/parere";
   const home = path === "/";
+  const melody = path === "/melodia";
   const title = useRef(null);
   const previous = useRef(path);
   useEffect(()=>{
     const changed = previous.current !== path;
     previous.current = path;
-    document.title = (feedback ? "Dacci il tuo parere" : home ? "La tua melodia" : "Prova gratuita")+" · LoveMatch360";
+    const section = sections.find(([href])=>href===path)?.[1];
+    const pageTitle = feedback ? "Dacci il tuo parere" : melody ? "La tua melodia" : section;
+    document.title = home ? "LoveMatch360 · L’amore inizia dalla vera compatibilità" :
+      pageTitle ? pageTitle+" · LoveMatch360" : "LoveMatch360";
     document.querySelector('meta[name="robots"]')?.setAttribute("content",home?"index,follow":"noindex,follow");
     if (changed) {
       window.scrollTo(0,0);
       title.current?.focus({preventScroll:true});
     }
-  },[path,feedback,home]);
+  },[path,feedback,home,melody]);
   return <div className="mt">
-    <header className="mt-nav">
-      <Link to="/" className="mt-brand" aria-label="LoveMatch360, inizio"><Mark/><span>LoveMatch<b>360</b></span></Link>
-      {feedback ? <Link className="mt-link" to="/" replace={window.location.protocol !== "file:"}><Music2 size={17} aria-hidden="true"/>La melodia</Link> : <FeedbackLink/>}
-    </header>
-    {(home||feedback) ? <main className="mt-stage">
+    <Header key={path} feedback={feedback}/>
+    {home ? <main ref={title} tabIndex="-1" className="mt-home">
+      <Home artwork={<Sky room={room} active={-1}/>}/>
+    </main> : (melody||feedback) ? <main className="mt-stage">
       <div className="mt-intro">
         <p className="mt-kicker"><span className="mt-spark" aria-hidden="true">✦</span> Stanza 360 <span aria-hidden="true">·</span> Prova gratuita</p>
         <h1 tabIndex="-1" ref={title}>{feedback?<>La tua voce <em>conta.</em></>:<>Come suona <em>l’amore?</em></>}</h1>
@@ -172,17 +211,10 @@ export default function MusicTrial() {
           <Studio room={room} setRoom={setRoom} step={step} onStep={setStep} sound={sound}/>}
         {!feedback && <p className="mt-local"><LockKeyhole size={15} aria-hidden="true"/> Le scelte restano in questa pagina. Si cancellano alla ricarica.</p>}
       </div>
-    </main> : <div className="mt-info">
-      <Link className="mt-link" to="/"><ArrowLeft size={17} aria-hidden="true"/> Prova la melodia</Link>
+    </main> : <div className="mt-info" tabIndex="-1" ref={title}>
+      <Link className="mt-link" to="/"><ArrowLeft size={17} aria-hidden="true"/> Torna alla home</Link>
       <Suspense fallback={<p role="status">Caricamento…</p>}><Pages/></Suspense>
     </div>}
-    <footer className="mt-footer">
-      <p>Prova gratuita per maggiorenni. Iscrizioni, incontri e chat sono in pausa.</p>
-      <nav aria-label="Informazioni">
-        <Link to="/privacy">Privacy</Link><Link to="/cookie">Cookie</Link>
-        <a href="/legal/termini">Termini</a><Link to="/contatti">Contatti</Link>
-        <Link to="/scopri">Idee</Link><Link to="/libro">Libro</Link><Link to="/youtube-news">Video</Link>
-      </nav>
-    </footer>
+    <SiteFooter publicTrial/>
   </div>;
 }

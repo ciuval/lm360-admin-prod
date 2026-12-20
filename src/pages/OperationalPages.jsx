@@ -1,3 +1,5 @@
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
+
 const pageData = {
   impostazioni: {
     eyebrow: "Impostazioni",
@@ -118,11 +120,30 @@ export function Notifiche() {
 }
 
 export function Funzioni() {
-  return <OperationalPage data={pageData.funzioni} />;
+  if (!MUSIC_TRIAL) return <OperationalPage data={pageData.funzioni} />;
+  return <OperationalPage data={{
+    eyebrow: "Funzioni", title: "Cosa puoi fare oggi",
+    lead: "La prova è gratuita. Iscrizioni, profili personali, chat e pagamenti sono sospesi.",
+    cards: [
+      {label:"Stanza 360",title:"Componi la tua melodia",text:"Dieci qualità in un ordine che scegli tu.",actions:[{label:"Prova la melodia",href:"#/melodia"}]},
+      {label:"Incontri",title:"Dal profilo alla chat",text:"Scopri come funzionerà il percorso di conoscenza.",actions:[{label:"Vedi i passaggi",href:"#/welcome"}]},
+      {label:"Risorse",title:"Leggi e guarda",text:"Esplora articoli, video e libro.",actions:[{label:"Idee e articoli",href:"#/scopri"},{label:"Video",href:"#/youtube-news"},{label:"Libro",href:"#/libro"}]},
+      {label:"Pareri",title:"Raccontaci la tua prova",text:"Anche una sola risposta ci aiuta a migliorare.",actions:[{label:"Dacci il tuo parere",href:"#/parere"}]},
+    ]
+  }} />;
 }
 
 export function ProfiliPubblici() {
-  return <OperationalPage data={pageData.profiliPubblici} />;
+  if (!MUSIC_TRIAL) return <OperationalPage data={pageData.profiliPubblici} />;
+  return <OperationalPage data={{
+    eyebrow: "Profili pubblici", title: "Come funziona la visibilità",
+    lead: "In questa prova non mostriamo profili e non raccogliamo iscrizioni.",
+    cards: [
+      {label:"La tua melodia",title:"Le tue scelte restano qui",text:"Le qualità scelte non creano un profilo e si cancellano alla ricarica della pagina.",actions:[{label:"Prova la melodia",href:"#/melodia"}]},
+      {label:"Il percorso",title:"La conoscenza è reciproca",text:"Scopri cosa succede tra il primo like e la conversazione.",actions:[{label:"Come funziona",href:"#/come-funziona"}]},
+      {label:"Fiducia",title:"Hai un dubbio?",text:"Trovi le informazioni sulla privacy e i contatti anche senza un account.",actions:[{label:"Privacy",href:"#/privacy"},{label:"Contatti",href:"#/contatti"}]},
+    ]
+  }} />;
 }
 
 export function Visitatori() {

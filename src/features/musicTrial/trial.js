@@ -26,6 +26,7 @@ export const questions = [
   ["Quanto è stato facile scegliere le qualità?", ["Facile", "Così così", "Difficile", "Non ho provato"]],
   ["La melodia ti rappresenta?", ["Sì", "In parte", "No", "Non l’ho sentita"]],
   ["Cosa miglioreresti per primo?", ["Le qualità", "Il suono", "La grafica", "Le istruzioni", "Altro"]],
+  ["Hai trovato facilmente le sezioni che cercavi?", ["Subito", "Con qualche difficoltà", "Non le ho trovate", "Ho provato solo la melodia"]],
 ];
 
 // Only fixed responses enter the draft. No URL, profile, melody or free-form input.
@@ -36,7 +37,7 @@ export function makeReply(answers) {
     return Number.isInteger(n) && n >= 0 && n < values.length ? q + " " + values[n] : "";
   }).filter(Boolean);
   if (!lines.length) return null;
-  const subject = "LoveMatch360 · Parere sulla prova musicale";
+  const subject = "LoveMatch360 · Parere sul sito e sulla melodia";
   const body = ["Ciao LoveMatch360,", "", ...lines, "", "Un suggerimento (facoltativo)"].join("\r\n");
   return { subject, body, href: "mailto:" + address + "?subject=" + encodeURIComponent(subject) +
     "&body=" + encodeURIComponent(body) };

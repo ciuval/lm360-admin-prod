@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { loadCurrentAccountTier } from "../lib/accountTier";
-import { track } from "../lib/analytics.js";
+import { Link, useNavigate } from "react-router-dom";
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
 
 const journey = [
   {
@@ -21,6 +20,21 @@ const journey = [
   },
 ];
 
+const explorePaths = [
+  { title: "Incontri", text: "Il percorso dal profilo al match reciproco.", to: "/welcome" },
+  { title: "Come funziona", text: "Come nascono un match e una conversazione.", to: "/come-funziona" },
+  { title: "Idee e articoli", text: "Scopri risorse, storie e contenuti pubblici.", to: "/scopri" },
+  { title: "Il libro", text: "La storia del progetto, dalla prima idea a oggi.", to: "/libro" },
+  { title: "Messaggi da leggere", text: "Parole e riflessioni da condividere.", to: "/messaggi" },
+  { title: "Video", text: "Guarda i video e scopri come li prepariamo.", to: "/youtube-news" },
+  { title: "Stanza 360", text: "Ascolta la melodia delle tue dieci scelte.", to: "/melodia" },
+  { title: "Chi siamo", text: "Le persone e le idee dietro il progetto.", to: "/chi-siamo" },
+  { title: "Servizi web", text: "Siti per attività locali e prenotazioni.", to: "/soluzioni" },
+  { title: "FAQ", text: "Risposte su account, profili e sicurezza.", to: "/faq" },
+  { title: "Sicurezza", text: "Regole, limiti e protezione delle persone.", to: "/sicurezza" },
+  { title: "Contatti", text: "Assistenza e segnalazioni anche senza account.", to: "/contatti" },
+];
+
 function hasProfileSignal(profile) {
   const interests = Array.isArray(profile?.interessi)
     ? profile.interessi.filter(Boolean)
@@ -34,19 +48,21 @@ function hasProfileSignal(profile) {
   );
 }
 
-export default function Home() {
+export default function Home({ artwork } = {}) {
   const navigate = useNavigate();
   const [account, setAccount] = useState({
-    loading: true,
+    loading: !MUSIC_TRIAL,
     isAuthed: false,
     tier: "free",
     profile: null,
   });
 
   useEffect(() => {
+    if (MUSIC_TRIAL) return;
     let alive = true;
 
-    loadCurrentAccountTier()
+    import("../lib/accountTier")
+      .then(({ loadCurrentAccountTier }) => loadCurrentAccountTier())
       .then((result) => {
         if (!alive) return;
         setAccount({
@@ -74,6 +90,18 @@ export default function Home() {
   const displayName = String(account.profile?.nome || "").trim();
 
   const hero = useMemo(() => {
+    if (MUSIC_TRIAL) {
+      return {
+        eyebrow: "Incontri per il matrimonio",
+        title: "L’amore inizia dalla vera compatibilità.",
+        description: "Quali qualità porti in una relazione e quali cerchi in chi vuoi accanto? Scegline cinque per parte e ascolta la tua melodia.",
+        primary: "Crea la tua melodia",
+        primaryRoute: "/melodia",
+        secondary: "Scopri come funziona",
+        secondaryRoute: "/welcome",
+      };
+    }
+
     if (account.loading) {
       return {
         eyebrow: "LoveMatch360",
@@ -139,7 +167,9 @@ export default function Home() {
 
   function go(path, action) {
     if (!path) return;
-    track("home_cta", { action }).catch(() => {});
+    if (!MUSIC_TRIAL) {
+      import("../lib/analytics.js").then(({ track }) => track("home_cta", { action })).catch(() => {});
+    }
     navigate(path);
   }
 
@@ -287,6 +317,38 @@ export default function Home() {
           line-height: 1.55;
         }
 
+        .lm-home-discover {
+          margin-top: 24px;
+          padding: clamp(24px, 4vw, 40px);
+          border: 1px solid rgba(255,255,255,.10);
+          border-radius: 28px;
+          background: rgba(255,255,255,.025);
+        }
+        .lm-home-discover > p {
+          max-width: 70ch; line-height: 1.65; color: rgba(248,250,252,.76);
+        }
+        .lm-home-discover-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+          gap: 12px;
+          margin-top: 22px;
+        }
+        .lm-home-discover-card {
+          display: grid; align-content: start; gap: 10px;
+          min-height: 136px; padding: 18px;
+          border: 1px solid rgba(255,255,255,.14);
+          border-radius: 18px; background: rgba(255,255,255,.06);
+          color: #fff; text-decoration: none;
+          transition: background 160ms ease, transform 160ms ease;
+        }
+        .lm-home-discover-card:hover {
+          background: rgba(240,143,192,.12); transform: translateY(-2px);
+        }
+        .lm-home-discover-card:focus-visible {
+          outline: 3px solid #8ddcff; outline-offset: 3px;
+        }
+        .lm-home-discover-card strong { font-size: 1.12rem; color: #ffd6ea; }
+        .lm-home-discover-card span { color: rgba(248,250,252,.78); line-height: 1.5; }
         .lm-home-section {
           padding: clamp(48px, 8vw, 88px) 8px 0;
         }
@@ -363,15 +425,16 @@ export default function Home() {
           line-height: 1.65;
         }
 
-        @media (max-width: 820px) {
+        @media (max-width: 920px) {
           .lm-home-hero {
             min-height: auto;
             grid-template-columns: 1fr;
-            padding: 32px 22px;
+            padding: 24px clamp(14px, 4vw, 22px);
             border-radius: 24px;
           }
 
-          .lm-home h1 { max-width: 15ch; }
+          .lm-home h1 { max-width: 16ch; }
+          .lm-home-eyebrow { letter-spacing: .075em; font-size: .7rem; text-wrap: balance; }
           .lm-home-proof { grid-template-columns: 1fr; }
           .lm-home-journey { grid-template-columns: 1fr; }
           .lm-home-step { min-height: 0; }
@@ -380,7 +443,8 @@ export default function Home() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .lm-home-button { transition: none; }
+          .lm-home-button, .lm-home-discover-card { transition: none; }
+          .lm-home-discover-card:hover { transform: none; }
         }
       `}</style>
 
@@ -390,7 +454,10 @@ export default function Home() {
           <h1 id="home-title">{hero.title}</h1>
           <p className="lm-home-lead">{hero.description}</p>
 
-          <div className="lm-home-actions">
+          {MUSIC_TRIAL ? <div className="lm-home-actions">
+            <Link className="lm-home-button lm-home-button--primary" to={hero.primaryRoute}>{hero.primary}</Link>
+            <Link className="lm-home-button lm-home-button--secondary" to={hero.secondaryRoute}>{hero.secondary}</Link>
+          </div> : <div className="lm-home-actions">
             <button
               type="button"
               className="lm-home-button lm-home-button--primary"
@@ -409,10 +476,12 @@ export default function Home() {
                 {hero.secondary}
               </button>
             ) : null}
-          </div>
+          </div>}
+          {MUSIC_TRIAL && <p className="lm-home-availability">Prova gratuita per maggiorenni. Iscrizioni, incontri e chat sono in pausa.</p>}
         </div>
 
         <aside className="lm-home-proof" aria-label="Principi LoveMatch360">
+          {artwork}
           <div className="lm-home-proof-card">
             <strong>Prima la persona</strong>
             <span>Il profilo serve a farti capire, non a ridurti a una fotografia.</span>
@@ -427,6 +496,23 @@ export default function Home() {
           </div>
         </aside>
       </section>
+
+      {MUSIC_TRIAL && <section className="lm-home-discover" aria-labelledby="discover-site-title">
+        <h2 id="discover-site-title">Esplora LoveMatch360</h2>
+        <p>Puoi visitare tutte queste sezioni senza registrarti.</p>
+        <div className="lm-home-discover-grid">
+          {explorePaths.map((item) => (
+            <Link
+              className="lm-home-discover-card"
+              key={item.title}
+              to={item.to}
+            >
+              <strong>{item.title}</strong>
+              <span>{item.text}</span>
+            </Link>
+          ))}
+        </div>
+      </section>}
 
       <aside aria-label="Impegno per la sicurezza digitale" style={{ marginTop: 20, padding: "20px 24px", border: "1px solid rgba(240,143,192,.35)", borderRadius: 20, background: "rgba(240,143,192,.075)" }}>
         <strong style={{ display: "block", color: "#ffd6ea", fontSize: "1.1rem" }}>La sicurezza delle nuove generazioni ci riguarda tutti.</strong>

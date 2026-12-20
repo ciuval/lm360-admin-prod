@@ -1,19 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { loadCurrentAccountTier } from "../lib/accountTier";
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
 
 export default function PremiumPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!MUSIC_TRIAL);
   const [tier, setTier] = useState("free");
   const [isAuthed, setIsAuthed] = useState(false);
 
   useEffect(() => {
+    if (MUSIC_TRIAL) return;
     let alive = true;
 
     async function run() {
       try {
         setLoading(true);
+        const { loadCurrentAccountTier } = await import("../lib/accountTier");
         const result = await loadCurrentAccountTier();
 
         if (!alive) return;
@@ -41,6 +43,16 @@ export default function PremiumPage() {
   }, [tier]);
 
   const content = useMemo(() => {
+    if (MUSIC_TRIAL) {
+      return {
+        badge: "Prova gratuita",
+        title: "Premium è in pausa.",
+        description: "Puoi esplorare le pagine pubbliche e creare la tua melodia senza un abbonamento.",
+        primaryLabel: "Crea la tua melodia",
+        secondaryLabel: "Torna alla home",
+        note: "Gli acquisti sono sospesi. La prova non richiede una carta e non attiva rinnovi.",
+      };
+    }
     if (!isAuthed) {
       return {
         badge: "Accesso ospite",
@@ -101,6 +113,7 @@ export default function PremiumPage() {
   }, [isAuthed, tier]);
 
   const handlePrimaryAction = () => {
+    if (MUSIC_TRIAL) return navigate("/melodia");
     if (!isAuthed) {
       navigate("/login");
       return;
@@ -115,6 +128,7 @@ export default function PremiumPage() {
   };
 
   const handleSecondaryAction = () => {
+    if (MUSIC_TRIAL) return navigate("/");
     if (!isAuthed) {
       navigate("/");
       return;
@@ -234,7 +248,7 @@ const actionsRowStyle = {
 
 const primaryButtonStyle = {
   padding: "14px 24px",
-  minWidth: "220px",
+  minWidth: "min(220px, 100%)",
   border: "none",
   borderRadius: "14px",
   backgroundColor: "#e48abb",
@@ -246,7 +260,7 @@ const primaryButtonStyle = {
 
 const secondaryButtonStyle = {
   padding: "14px 24px",
-  minWidth: "220px",
+  minWidth: "min(220px, 100%)",
   borderRadius: "14px",
   border: "1px solid rgba(255,255,255,0.14)",
   background: "rgba(255,255,255,0.05)",

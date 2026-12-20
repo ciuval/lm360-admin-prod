@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { track } from "../lib/analytics.js";
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
 
 const principles = [
   {
@@ -82,10 +82,12 @@ export default function MembriPage() {
   }, [interested, localCount]);
 
   async function handleInterestClick() {
+    if (MUSIC_TRIAL) return;
     setInterested(true);
     setLocalCount(countLocalInterestClick());
 
     try {
+      const { track } = await import("../lib/analytics.js");
       await track("members_interest_click", { page: "membri", intent: "waitlist" });
     } catch {
       // Nessun errore visibile: la pagina deve restare calma.
@@ -104,11 +106,10 @@ export default function MembriPage() {
         </p>
 
         <div className="actions">
-          <button type="button" className="btn primary" onClick={handleInterestClick}>
-            Sono interessato
-          </button>
+          {MUSIC_TRIAL ? <Link className="btn primary" to="/melodia">Crea la tua melodia</Link> :
+            <button type="button" className="btn primary" onClick={handleInterestClick}>Sono interessato</button>}
           <Link to="/messaggi" className="btn secondary">
-            Leggi i messaggi
+            Leggi i messaggi pubblici
           </Link>
           <Link to="/premium" className="btn ghost">
             Premium con calma
@@ -157,7 +158,7 @@ export default function MembriPage() {
           <p className="eyebrow">Promessa prudente</p>
           <h2>La fiducia cresce quando diciamo anche cosa non facciamo.</h2>
           <p className="section-lead">
-            LoveMatch360 deve restare umano e credibile. Per questo la prima versione della pagina Membri non apre pagamenti e non vende accessi. Misura solo interesse reale.
+            LoveMatch360 deve restare umano e credibile. Per questo la prima versione della pagina Membri non apre pagamenti e non vende accessi. Durante la prova puoi farci sapere cosa vorresti trovare qui.
           </p>
         </div>
         <div className="rule-list">
@@ -170,7 +171,12 @@ export default function MembriPage() {
         </div>
       </section>
 
-      <section id="interesse" className="panel interest">
+      {MUSIC_TRIAL ? <section className="panel interest">
+        <p className="eyebrow">Il tuo parere</p>
+        <h2>Cosa vorresti trovare nell’area membri?</h2>
+        <p className="section-lead">Dopo la prova puoi aggiungere un suggerimento nella bozza email. Le iscrizioni sono in pausa.</p>
+        <Link className="btn primary" to="/parere">Dacci il tuo parere</Link>
+      </section> : <section id="interesse" className="panel interest">
         <p className="eyebrow">Lista d’attesa leggera</p>
         <h2>Prima ascoltiamo il segnale. Poi decidiamo il passo giusto.</h2>
         <p className="section-lead">
@@ -182,7 +188,7 @@ export default function MembriPage() {
           </button>
           <p>{statusText}</p>
         </div>
-      </section>
+      </section>}
 
       <section className="panel final">
         <p className="eyebrow">Decisione dopo la prova</p>

@@ -5,33 +5,33 @@ export default function FAQ() {
     <InfoPageTemplate
       eyebrow="FAQ"
       title="Domande frequenti."
-      lead="Pagina viva per orientarsi subito: account, profilo, scoperta, match, admin e Premium. Ogni risposta porta a un percorso utile."
+      lead="Qui trovi le risposte sulla prova gratuita, sugli incontri e sulla tua privacy."
       cta={{ label: "Vai alle funzioni", href: "#/funzioni" }}
       secondaryCta={{ label: "Contatta supporto", href: "#/contatti" }}
       sections={[
         {
           label: "Account",
           title: "Come inizio a usare il sito?",
-          text: "Crea un account, accedi, completa il profilo e poi usa Scopri. Se non ci sono ancora profili reali, vedrai uno stato vuoto chiaro.",
-          actions: [{ label: "Profilo", href: "#/profilo" }, { label: "Come funziona", href: "#/come-funziona" }],
+          text: "Scegli cinque qualità che offri e cinque che cerchi. Puoi cambiare le scelte, ascoltare la melodia e ricominciare. Ricaricando la pagina le scelte si cancellano.",
+          actions: [{ label: "Crea la tua melodia", href: "#/melodia" }, { label: "Come funziona", href: "#/come-funziona" }],
         },
         {
           label: "Match",
-          title: "Perche non vedo match?",
-          text: "I match compaiono solo quando c e interesse reciproco. In fase iniziale il sito puo essere vuoto perche non ci sono ancora clienti reali.",
+          title: "Perché non vedo match?",
+          text: "Iscrizioni e incontri sono in pausa. Un match richiede interesse reciproco. La melodia non crea un profilo né un match.",
           actions: [{ label: "Vai a Match", href: "#/match" }, { label: "Vai a Scopri", href: "#/scopri" }],
         },
         {
           label: "Premium",
-          title: "Premium non e admin",
-          text: "Premium e Super Premium sono stati commerciali. Non danno permessi admin e non avviano Stripe durante lo sviluppo.",
+          title: "La prova ha un costo?",
+          text: "La prova è gratuita. Gli abbonamenti e i pagamenti sono sospesi.",
           actions: [{ label: "Premium", href: "#/premium" }, { label: "Sicurezza", href: "#/sicurezza" }],
         },
         {
-          label: "Admin",
-          title: "Admin e responsabilita operativa",
-          text: "Admin e owner servono per gestire il progetto. Le azioni reali richiedono procedura, audit, conferma e postcheck.",
-          actions: [{ label: "Admin", href: "#/admin" }, { label: "Log admin", href: "#/log-admin" }],
+          label: "Pareri",
+          title: "Chi riceve le mie risposte?",
+          text: "Puoi preparare una bozza email e decidere se inviarla all’assistenza. La bozza include le risposte che hai scelto e lascia fuori le tue qualità. Se invii l’email, vedremo il tuo indirizzo.",
+          actions: [{ label: "Dacci il tuo parere", href: "#/parere" }],
         },
       ]}
       quickLinks={[

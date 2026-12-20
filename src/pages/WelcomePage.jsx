@@ -1,5 +1,14 @@
+import { MUSIC_TRIAL } from "../features/musicTrial/trial.js";
 import React from "react";
 import { useNavigate } from "react-router-dom";
+
+const visit = [
+  { title: "1. La tua melodia", text: "Scegli cinque qualità che offri e cinque che cerchi. Puoi provare subito e cambiare l’ordine per ascoltare la differenza.", to: "/melodia", action: "Prova la Stanza 360" },
+  { title: "2. Il profilo", text: "Una presentazione, gli interessi e le foto raccontano qualcosa di te. Durante la prova non serve condividere nulla.", to: "/profili-pubblici", action: "Visibilità dei profili" },
+  { title: "3. La scoperta", text: "Quando gli incontri riapriranno, potrai leggere i profili e scegliere con calma a chi dare un like.", to: "/come-funziona", action: "Come funziona" },
+  { title: "4. Il match", text: "Quando entrambi esprimete interesse nasce un match. A quel punto potete decidere se iniziare a parlare." },
+  { title: "5. La conversazione", text: "Puoi prenderti il tempo che ti serve. La pausa sospende i messaggi e la chiusura conclude il match.", to: "/sicurezza", action: "Sicurezza e segnalazioni" },
+];
 
 const steps = [
   {
@@ -30,46 +39,48 @@ export default function WelcomePage() {
   return (
     <main style={pageStyle} aria-labelledby="welcome-title">
       <section style={heroStyle}>
-        <p style={eyebrowStyle}>LoveMatch360 · onboarding</p>
+        <p style={eyebrowStyle}>LoveMatch360 · Inizia</p>
 
         <h1 id="welcome-title" style={titleStyle}>
           Inizia dal percorso giusto.
         </h1>
 
         <p style={textStyle}>
-          LoveMatch360 funziona meglio quando il profilo è chiaro, la scoperta è ordinata
-          e ogni passaggio ha un senso. Questa pagina ti guida nei primi passi senza
-          confusione.
+          {MUSIC_TRIAL ? "Oggi puoi provare la melodia senza registrarti. Ecco come funzioneranno il profilo, gli incontri e la chat quando riapriranno." :
+            "LoveMatch360 funziona meglio quando il profilo è chiaro, la scoperta è ordinata e ogni passaggio ha un senso. Questa pagina ti guida nei primi passi senza confusione."}
         </p>
 
         <div style={actionsStyle}>
-          <button type="button" style={primaryButtonStyle} onClick={() => navigate("/profilo")}>
-            Inizia dal profilo
+          <button type="button" style={primaryButtonStyle} onClick={() => navigate(MUSIC_TRIAL ? "/melodia" : "/profilo")}>
+            {MUSIC_TRIAL ? "Crea la tua melodia" : "Inizia dal profilo"}
           </button>
 
-          <button type="button" style={secondaryButtonStyle} onClick={() => navigate("/scopri-profili")}>
-            Scopri persone
+          <button type="button" style={secondaryButtonStyle} onClick={() => navigate(MUSIC_TRIAL ? "/scopri" : "/scopri-profili")}>
+            {MUSIC_TRIAL ? "Esplora le risorse" : "Scopri persone"}
           </button>
         </div>
       </section>
 
       <section style={gridStyle} aria-label="Passi consigliati">
-        {steps.map((step) => (
+        {(MUSIC_TRIAL ? visit : steps).map((step) => (
           <article key={step.title} style={cardStyle}>
             <h2 style={cardTitleStyle}>{step.title}</h2>
             <p style={cardTextStyle}>{step.text}</p>
+            {step.to && <a className="mt-link" href={"#"+step.to}>{step.action}</a>}
           </article>
         ))}
       </section>
 
       <aside style={noteStyle} aria-label="Nota importante">
+        {MUSIC_TRIAL ? <><strong>Hai trovato quello che cercavi?</strong>{" "}
+          <a className="mt-link" href="#/parere">Dacci il tuo parere</a></> : <>
         <strong>Prima il valore, poi la monetizzazione.</strong>
         <span>
           {" "}
           In questa fase il percorso Premium viene migliorato con prudenza. L'obiettivo è
           costruire fiducia, profili migliori e un'esperienza più utile prima di pensare
           alla monetizzazione reale.
-        </span>
+        </span></>}
       </aside>
     </main>
   );
