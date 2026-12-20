@@ -74,7 +74,43 @@ const statusItems = [
   "Nessun invio email dal browser",
 ];
 
-export default function SiteFooter() {
+const [discover, , resources, , trust] = linkGroups;
+const publicGroups = [
+  discover,
+  {
+    title: "Prova gratuita",
+    note: "Puoi iniziare senza un account.",
+    links: [
+      { label: "La tua melodia", href: "#/melodia" },
+      { label: "Dacci il tuo parere", href: "#/parere" },
+      { label: "Membri", href: "#/membri" },
+      { label: "Premium in pausa", href: "#/premium" },
+    ],
+  },
+  {
+    ...resources,
+    links: [
+      { label: "Messaggi da leggere", href: "#/messaggi" },
+      ...resources.links,
+      { label: "Dentro il libro", href: "#/libro/da-zero-a-lovematch360" },
+      { label: "Come scegliamo i temi", href: "#/metrics" },
+    ],
+  },
+  {
+    ...trust,
+    links: [
+      ...trust.links.filter(({href})=>["#/contatti","#/faq","#/sicurezza","/manifesto-sicurezza","#/privacy","#/cookies"].includes(href)),
+      { label: "Termini", href: "/legal/termini" },
+      { label: "Uso accettabile", href: "/legal/uso-accettabile" },
+      { label: "Richieste delle autorità", href: "/legal/richieste-autorita" },
+      { label: "Rimborsi", href: "#/rimborsi" },
+    ],
+  },
+];
+
+export default function SiteFooter({ publicTrial = false }) {
+  const groups = publicTrial ? publicGroups : linkGroups;
+  const status = publicTrial ? ["18+", "Iscrizioni e chat in pausa", "Pagamenti sospesi"] : statusItems;
   return (
     <footer style={footerStyle} aria-label="Mappa finale del sito">
       <div style={innerStyle}>
@@ -84,7 +120,8 @@ export default function SiteFooter() {
             Resta, scopri, continua.
           </h2>
           <p style={brandTextStyle}>
-            Una porta semplice per continuare il viaggio: pagine utili, messaggi, libro, profili e spazi di fiducia, senza fretta e senza confusione.
+            {publicTrial ? "La prova è gratuita e riservata ai maggiorenni. Puoi comporre la tua melodia, esplorare il progetto e raccontarci cosa miglioreresti." :
+              "Una porta semplice per continuare il viaggio: pagine utili, messaggi, libro, profili e spazi di fiducia, senza fretta e senza confusione."}
           </p>
 
           <div style={contactBoxStyle}>
@@ -96,7 +133,7 @@ export default function SiteFooter() {
         </section>
 
         <nav style={groupsStyle} aria-label="Collegamenti footer">
-          {linkGroups.map((group) => (
+          {groups.map((group) => (
             <section key={group.title} style={groupStyle} aria-labelledby={`footer-${slug(group.title)}`}>
               <h3 id={`footer-${slug(group.title)}`} style={groupTitleStyle}>
                 {group.title}
@@ -119,7 +156,7 @@ export default function SiteFooter() {
             <strong style={statusTitleStyle}>Percorsi sereni, senza sorprese.</strong>
           </div>
           <div style={statusItemsStyle}>
-            {statusItems.map((item) => (
+            {status.map((item) => (
               <span key={item} style={statusItemStyle}>
                 {item}
               </span>
@@ -129,7 +166,7 @@ export default function SiteFooter() {
 
         <div style={bottomStyle}>
           <span>2026 LoveMatch360</span>
-          <span>Connessioni piu vive, meno caos.</span>
+          <span>L’amore inizia dalla vera compatibilità.</span>
         </div>
       </div>
     </footer>
@@ -182,6 +219,8 @@ const brandTextStyle = {
 
 const contactBoxStyle = {
   display: "inline-grid",
+  maxWidth: "100%",
+  overflowWrap: "anywhere",
   gap: "0.35rem",
   marginTop: "1rem",
   padding: "0.85rem 1rem",

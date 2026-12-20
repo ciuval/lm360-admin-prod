@@ -4,27 +4,27 @@ export default function ComeFunziona() {
   return (
     <InfoPageTemplate
       eyebrow="Come funziona"
-      title="Un percorso semplice: profilo, scoperta, match."
-      lead="Pagina viva per capire il flusso del prodotto: prima completi il profilo, poi scopri persone, poi arrivano i match reciproci."
+      title="Dal profilo al match."
+      lead="Durante la prova puoi comporre la tua melodia. Qui ti raccontiamo come funzioneranno gli incontri quando riapriranno le iscrizioni."
       cta={{ label: "Inizia dal profilo", href: "#/profilo" }}
       secondaryCta={{ label: "Vedi funzioni", href: "#/funzioni" }}
       sections={[
         {
           label: "1",
           title: "Completa il profilo",
-          text: "Nome, bio, interessi e foto aiutano a rendere il profilo comprensibile. Il percorso parte sempre da qui.",
+          text: "Con una breve presentazione, interessi e foto puoi raccontare ciò che conta per te.",
           actions: [{ label: "Profilo", href: "#/profilo" }],
         },
         {
           label: "2",
           title: "Vai su Scopri",
-          text: "Scopri mostra profili reali quando saranno presenti. Se il sito e vuoto, lo stato vuoto spiega cosa succede.",
-          actions: [{ label: "Scopri", href: "#/scopri" }, { label: "Profili pubblici", href: "#/profili-pubblici" }],
+          text: "Leggi la presentazione, scopri gli interessi in comune e scegli a chi lasciare un like.",
+          actions: [{ label: "Scopri", href: "#/scopri" }, { label: "Visibilità dei profili", href: "#/profili-pubblici" }],
         },
         {
           label: "3",
           title: "Aspetta il match reciproco",
-          text: "I match compaiono quando l interesse e reciproco. La chat deve restare collegata al principio del match.",
+          text: "Il match nasce quando entrambi lasciate un like. Solo allora potete iniziare a parlare.",
           actions: [{ label: "Match", href: "#/match" }],
         },
         {

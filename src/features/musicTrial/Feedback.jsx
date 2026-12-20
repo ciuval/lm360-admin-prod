@@ -19,7 +19,7 @@ export default function Feedback({ answers, setAnswers }) {
     } catch { setCopied(false); }
   }
   return <section className="mt-panel mt-feedback" aria-labelledby="questions-title">
-    <Link to="/" className="mt-link" replace={window.location.protocol !== "file:"}><ArrowLeft size={17} aria-hidden="true"/> Torna alla melodia</Link>
+    <Link to="/melodia" className="mt-link" replace={typeof window !== "undefined" && window.location.protocol !== "file:"}><ArrowLeft size={17} aria-hidden="true"/> Torna alla melodia</Link>
     <h2 id="questions-title">Com’è andata?</h2>
     <p className="mt-sub">Basta anche una risposta. Puoi aggiungere un suggerimento nella tua email.</p>
     {questions.map(([question, options],i) =>

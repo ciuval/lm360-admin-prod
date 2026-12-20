@@ -14,7 +14,11 @@ import ComeFunziona from "../../pages/ComeFunziona.jsx";
 import Soluzioni from "../../pages/Soluzioni.jsx";
 import SitoClientiLocali from "../../pages/SitoClientiLocali.jsx";
 import SitoPrenotazioni from "../../pages/SitoPrenotazioni.jsx";
-import { Funzioni } from "../../pages/OperationalPages.jsx";
+import WelcomePage from "../../pages/WelcomePage.jsx";
+import MessaggiPage from "../../pages/MessaggiPage.jsx";
+import MembriPage from "../../pages/MembriPage.jsx";
+import Premium from "../../pages/Premium.jsx";
+import { Funzioni, ProfiliPubblici } from "../../pages/OperationalPages.jsx";
 import Libro from "../../pages/LibroPage.jsx";
 import Estratto from "../../pages/LibroDaZeroLoveMatch360.jsx";
 import Editoriale, { MatematicaNuEsteOpiniePage } from "../../pages/ScopriEditoriale.jsx";
@@ -23,6 +27,8 @@ import { YouTubeMetricsPage, YouTubePlaybookPage } from "../../features/youtube-
 
 // Only public reading material is mounted while account services are paused.
 const pages = [
+  ["welcome", WelcomePage], ["messaggi", MessaggiPage], ["membri", MembriPage],
+  ["profili-pubblici", ProfiliPubblici], ["premium", Premium], ["premium/libretti", Premium],
   ["privacy", Privacy], ["cookie", Cookie], ["cookies", Cookie],
   ["termini", Terms], ["terms", Terms], ["uso-accettabile", AcceptableUse],
   ["richieste-autorita", Authorities], ["rimborsi", Refunds], ["refunds", Refunds],
@@ -38,11 +44,11 @@ const pages = [
 
 function Rest() {
   const { pathname } = useLocation();
-  const known = /^\/(login|login-mfa|register|welcome|profilo|profili-pubblici|scopri-profili|membri|stanza|chat|match|messaggi|billing|premium|attiva-premium|paywall|checkout|checkout-success|impostazioni|notifiche|visitatori|quantum|admin|log-admin|log-stats)(\/|$)/i.test(pathname);
+  const known = /^\/(login|login-mfa|register|profilo|scopri-profili|stanza|chat|match|billing|attiva-premium|paywall|checkout|checkout-success|impostazioni|notifiche|visitatori|quantum|admin|log-admin|log-stats)(\/|$)/i.test(pathname);
   return <main className="mt-panel mt-rest">
     <h1>{known ? "Gli incontri sono in pausa." : "Pagina non trovata."}</h1>
     <p>Durante la prova puoi comporre la tua melodia gratuitamente, senza registrarti. Accesso, chat e pagamenti sono sospesi.</p>
-    <Link className="mt-primary" to="/">Crea la tua melodia</Link>
+    <Link className="mt-primary" to="/melodia">Crea la tua melodia</Link>
   </main>;
 }
 

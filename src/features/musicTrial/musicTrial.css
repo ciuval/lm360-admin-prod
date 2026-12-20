@@ -22,8 +22,8 @@
   background-size:183px 143px,273px 249px,136px 191px,344px 337px;
   mask-image:linear-gradient(100deg,#000,rgba(0,0,0,.7) 60%,transparent);
 }
-.mt a { color:var(--ice); text-decoration-thickness:1px; text-underline-offset:4px }
-.mt button { cursor:pointer; padding:0; color:inherit; font:inherit; border:0; background:none }
+.mt a:where(:not(.mt-info a[class],.mt-home a[class])) { color:var(--ice); text-decoration-thickness:1px; text-underline-offset:4px }
+.mt button:where(:not(.mt-info button,.mt-home button)) { cursor:pointer; padding:0; color:inherit; font:inherit; border:0; background:none }
 .mt button:disabled { cursor:default }
 .mt :is(button,a,input,textarea):focus-visible,.mt-options input:focus-visible+span {
   outline:3px solid #fff1ae; outline-offset:4px;
